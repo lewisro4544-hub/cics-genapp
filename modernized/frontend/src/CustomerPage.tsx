@@ -10,6 +10,7 @@ export function CustomerPage() {
   const [mode, setMode] = useState<Mode>('Inquire');
   const [number, setNumber] = useState('');
   const [values, setValues] = useState<Values>({});
+  const [loaded, setLoaded] = useState('');
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
 
@@ -25,6 +26,7 @@ export function CustomerPage() {
   };
   const load = (record: Record<string, unknown>) => {
     setNumber(String(record.customerNumber));
+    setLoaded(String(record.customerNumber));
     setValues(fromRecord(customerFields, record));
   };
   const validNumber = /^\d{1,10}$/.test(number.trim());
@@ -36,6 +38,7 @@ export function CustomerPage() {
       load(await call('GET', `/customers/${number.trim()}`));
     } catch (e) {
       setValues({});
+      setLoaded('');
       throw e;
     }
     return { kind: 'success', text: `Customer ${number.trim()} found` };
@@ -47,6 +50,9 @@ export function CustomerPage() {
   });
   const update = () => run(async () => {
     if (!validNumber) return needNumber();
+    if (Number(number) !== Number(loaded)) {
+      return { kind: 'error', text: `Inquire customer ${number.trim()} first, then change the details and save` };
+    }
     load(await call('PUT', `/customers/${number.trim()}`, toBody(customerFields, values)));
     return { kind: 'success', text: 'Customer details updated' };
   });
@@ -89,7 +95,7 @@ export function CustomerPage() {
               </button>
             )}
             <button type="button" className="btn ghost" data-testid="clear"
-              onClick={() => { setValues({}); setNumber(''); setResult(null); }}>
+              onClick={() => { setValues({}); setNumber(''); setLoaded(''); setResult(null); }}>
               Clear
             </button>
           </div>

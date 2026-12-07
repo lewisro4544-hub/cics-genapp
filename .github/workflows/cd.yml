@@ -24,9 +24,37 @@ env:
   PASS_THRESHOLD: '90'
 
 jobs:
+  gate:
+    name: Check the commit is the current main
+    # Only CI runs for pushes to this repository's main qualify, never pull requests or forks.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.tip.outputs.deploy }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
+        run: |
+          # A rerun of CI for an older commit must not replace a newer release.
+          tip=$(gh api "repos/${{ github.repository }}/commits/$REF" --jq .sha)
+          if [ "$tip" = "$SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Skipping deployment: $SHA is not the tip of $REF ($tip)"
+          fi
+
   deploy:
     name: Build, publish and deploy
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     outputs:
       frontend_url: ${{ steps.frontend.outputs.url }}
@@ -54,7 +82,13 @@ jobs:
             echo "::error::No GCP project ID: GCP_SA_KEY has no project_id and the GCP_PROJECT_ID variable is not set"
             exit 1
           fi
-          gcloud config set project "$project" --quiet
+          # The auth action exports the key's project; make an override apply to every gcloud call.
+          {
+            echo "CLOUDSDK_CORE_PROJECT=$project"
+            echo "CLOUDSDK_PROJECT=$project"
+            echo "GCLOUD_PROJECT=$project"
+            echo "GOOGLE_CLOUD_PROJECT=$project"
+          } >> "$GITHUB_ENV"
           registry="${REGION}-docker.pkg.dev"
           sha="${{ github.event.workflow_run.head_sha || github.sha }}"
           {

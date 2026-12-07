@@ -143,10 +143,13 @@ public class PolicyService {
                 throw GenAppException.notFound();
             }
             // LGUPDB01 does not update payment or commission
-            jdbc.update("UPDATE policy SET issueDate = ?, expiryDate = ?, lastChanged = ?, brokerId = ?,"
-                            + " brokersReference = ? WHERE policyNumber = ?",
-                    common.get("issueDate"), common.get("expiryDate"), now(), common.get("brokerId"),
-                    common.get("brokersReference"), policyNumber);
+            // Broker details are not on the policy screens, so they are kept unless the caller sends them.
+            jdbc.update("UPDATE policy SET issueDate = ?, expiryDate = ?, lastChanged = ?,"
+                            + " brokerId = COALESCE(?, brokerId), brokersReference = COALESCE(?, brokersReference)"
+                            + " WHERE policyNumber = ?",
+                    common.get("issueDate"), common.get("expiryDate"), now(),
+                    body.get("brokerId") == null ? null : common.get("brokerId"),
+                    body.get("brokersReference") == null ? null : common.get("brokersReference"), policyNumber);
             return policyNumber;
         });
         return read(type, customerNumber, policyNumber);
