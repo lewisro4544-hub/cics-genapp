@@ -30,7 +30,7 @@ public class GenAppException extends RuntimeException {
     }
 
     public static GenAppException invalid(List<String> details) {
-        return new GenAppException("98", HttpStatus.BAD_REQUEST, "Please check the highlighted fields", details);
+        return new GenAppException("98", HttpStatus.BAD_REQUEST, "Please correct the fields listed", details);
     }
 
     public static GenAppException unknownRequest(String message) {
