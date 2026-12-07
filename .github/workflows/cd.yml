@@ -1,0 +1,159 @@
+name: CD
+
+# Deploys to Cloud Run after CI succeeds on main, then verifies the live
+# application with the Playwright post-deployment suite.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+env:
+  REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+  REPOSITORY: ${{ vars.GAR_REPOSITORY || 'genapp' }}
+  BACKEND_SERVICE: genapp-backend
+  FRONTEND_SERVICE: genapp-frontend
+  PASS_THRESHOLD: '90'
+
+jobs:
+  deploy:
+    name: Build, publish and deploy
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      frontend_url: ${{ steps.frontend.outputs.url }}
+      backend_url: ${{ steps.backend.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Resolve project and image names
+        id: names
+        env:
+          PROJECT_OVERRIDE: ${{ vars.GCP_PROJECT_ID }}
+          AUTH_PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: |
+          project="${PROJECT_OVERRIDE:-$AUTH_PROJECT}"
+          if [ -z "$project" ]; then
+            echo "::error::No GCP project ID: GCP_SA_KEY has no project_id and the GCP_PROJECT_ID variable is not set"
+            exit 1
+          fi
+          gcloud config set project "$project" --quiet
+          registry="${REGION}-docker.pkg.dev"
+          sha="${{ github.event.workflow_run.head_sha || github.sha }}"
+          {
+            echo "project=$project"
+            echo "registry=$registry"
+            echo "backend_image=$registry/$project/$REPOSITORY/$BACKEND_SERVICE:$sha"
+            echo "frontend_image=$registry/$project/$REPOSITORY/$FRONTEND_SERVICE:$sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Ensure the Artifact Registry repository exists
+        run: |
+          gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" > /dev/null 2>&1 ||
+            gcloud artifacts repositories create "$REPOSITORY" --repository-format docker --location "$REGION" \
+              --description "GenApp images"
+          gcloud auth configure-docker "${{ steps.names.outputs.registry }}" --quiet
+
+      - name: Build and push the backend image
+        run: |
+          docker build -t "${{ steps.names.outputs.backend_image }}" modernized/backend
+          docker push "${{ steps.names.outputs.backend_image }}"
+
+      - name: Build and push the frontend image
+        run: |
+          docker build -t "${{ steps.names.outputs.frontend_image }}" modernized/frontend
+          docker push "${{ steps.names.outputs.frontend_image }}"
+
+      - name: Deploy the backend to Cloud Run
+        id: backend
+        run: |
+          # One instance: the application data lives in the instance's in-memory database.
+          gcloud run deploy "$BACKEND_SERVICE" --image "${{ steps.names.outputs.backend_image }}" \
+            --region "$REGION" --platform managed --allow-unauthenticated --port 8080 \
+            --memory 1Gi --cpu 1 --min-instances 0 --max-instances 1 --quiet
+          url=$(gcloud run services describe "$BACKEND_SERVICE" --region "$REGION" --format 'value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the frontend to Cloud Run
+        id: frontend
+        run: |
+          gcloud run deploy "$FRONTEND_SERVICE" --image "${{ steps.names.outputs.frontend_image }}" \
+            --region "$REGION" --platform managed --allow-unauthenticated --port 8080 \
+            --memory 256Mi --max-instances 2 --set-env-vars "BACKEND_URL=${{ steps.backend.outputs.url }}" --quiet
+          url=$(gcloud run services describe "$FRONTEND_SERVICE" --region "$REGION" --format 'value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Verify service health
+        run: |
+          check() {
+            for i in $(seq 1 30); do
+              if curl -fsS --max-time 20 "$1" > /dev/null; then echo "OK $1"; return 0; fi
+              sleep 5
+            done
+            echo "::error::Health check failed for $1"; return 1
+          }
+          check "${{ steps.backend.outputs.url }}/api/health"
+          check "${{ steps.frontend.outputs.url }}/healthz"
+          check "${{ steps.frontend.outputs.url }}/api/health"
+
+      - name: Deployment summary
+        run: |
+          {
+            echo "## Deployment"
+            echo "- Frontend: ${{ steps.frontend.outputs.url }}"
+            echo "- Backend: ${{ steps.backend.outputs.url }}"
+            echo "- Region: $REGION"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    name: Post-deployment Playwright verification
+    needs: deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modernized/e2e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: modernized/e2e/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Run the Playwright suite against the deployed application
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.frontend_url }}
+        run: npx playwright test || true
+      - name: Publish counts and enforce the pass threshold
+        env:
+          FRONTEND_URL: ${{ needs.deploy.outputs.frontend_url }}
+        run: node score.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-post-deployment-report
+          path: |
+            modernized/e2e/playwright-report
+            modernized/e2e/results.json
+            modernized/e2e/test-results
+          if-no-files-found: warn
