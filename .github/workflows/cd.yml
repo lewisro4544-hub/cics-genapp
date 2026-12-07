@@ -25,7 +25,7 @@ env:
 
 jobs:
   gate:
-    name: Check the commit is the current main
+    name: Check this is the newest tested main commit
     # Only CI runs for pushes to this repository's main qualify, never pull requests or forks.
     if: >-
       github.event_name == 'workflow_dispatch' ||
@@ -33,22 +33,27 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     outputs:
-      deploy: ${{ steps.tip.outputs.deploy }}
+      deploy: ${{ steps.latest.outputs.deploy }}
     steps:
-      - id: tip
+      - id: latest
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           # A rerun of CI for an older commit must not replace a newer release.
-          tip=$(gh api "repos/${{ github.repository }}/commits/$REF" --jq .sha)
-          if [ "$tip" = "$SHA" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          newest=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha')
+          if [ "$newest" = "$SHA" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Skipping deployment: $SHA is not the tip of $REF ($tip)"
+            echo "::warning::Skipping deployment: $SHA is older than the newest tested main commit $newest"
           fi
 
   deploy:
