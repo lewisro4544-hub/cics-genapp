@@ -149,7 +149,7 @@ jobs:
             echo "::error::Health check failed for $1"; return 1
           }
           check "${{ steps.backend.outputs.url }}/api/health"
-          check "${{ steps.frontend.outputs.url }}/healthz"
+          check "${{ steps.frontend.outputs.url }}/health"
           check "${{ steps.frontend.outputs.url }}/api/health"
 
       - name: Deployment summary
