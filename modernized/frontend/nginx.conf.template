@@ -3,7 +3,7 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
-  location = /healthz {
+  location = /health {
     default_type text/plain;
     return 200 'ok';
   }
