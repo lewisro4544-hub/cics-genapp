@@ -1,0 +1,311 @@
+{
+  "api": "http://localhost:8080",
+  "total": 50,
+  "passed": 50,
+  "failed": 0,
+  "skipped": 0,
+  "passRate": 100,
+  "threshold": 90,
+  "results": [
+    {
+      "id": "FT-01",
+      "area": "System",
+      "title": "Health endpoint reports UP",
+      "status": "passed"
+    },
+    {
+      "id": "FT-02",
+      "area": "System",
+      "title": "Summary reports seeded customer range 1..10 at minimum",
+      "status": "passed"
+    },
+    {
+      "id": "FT-03",
+      "area": "System",
+      "title": "Statistics count a successful customer inquiry under 01ICUS",
+      "status": "passed"
+    },
+    {
+      "id": "FT-04",
+      "area": "System",
+      "title": "Statistics count a failed customer inquiry",
+      "status": "passed"
+    },
+    {
+      "id": "FT-05",
+      "area": "System",
+      "title": "Unknown API route answers return code 99",
+      "status": "passed"
+    },
+    {
+      "id": "FT-06",
+      "area": "Customer",
+      "title": "Inquire seeded customer 1",
+      "status": "passed"
+    },
+    {
+      "id": "FT-07",
+      "area": "Customer",
+      "title": "Inquire seeded customer 10",
+      "status": "passed"
+    },
+    {
+      "id": "FT-08",
+      "area": "Customer",
+      "title": "Inquire unknown customer returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-09",
+      "area": "Customer",
+      "title": "Non-numeric customer number returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-10",
+      "area": "Customer",
+      "title": "Add customer issues a number at or above 1000001",
+      "status": "passed"
+    },
+    {
+      "id": "FT-11",
+      "area": "Customer",
+      "title": "Added customer can be inquired with the entered values",
+      "status": "passed"
+    },
+    {
+      "id": "FT-12",
+      "area": "Customer",
+      "title": "Two added customers get different, increasing numbers",
+      "status": "passed"
+    },
+    {
+      "id": "FT-13",
+      "area": "Customer",
+      "title": "Postcode is stored in upper case",
+      "status": "passed"
+    },
+    {
+      "id": "FT-14",
+      "area": "Customer",
+      "title": "First name longer than 10 characters returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-15",
+      "area": "Customer",
+      "title": "Last name longer than 20 characters returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-16",
+      "area": "Customer",
+      "title": "Invalid date of birth returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-17",
+      "area": "Customer",
+      "title": "Malformed JSON body returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-18",
+      "area": "Customer",
+      "title": "A rejected add does not issue a customer number",
+      "status": "passed"
+    },
+    {
+      "id": "FT-19",
+      "area": "Customer",
+      "title": "Update changes house name and home phone",
+      "status": "passed"
+    },
+    {
+      "id": "FT-20",
+      "area": "Customer",
+      "title": "Update of unknown customer returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-21",
+      "area": "Customer",
+      "title": "Update with an over-long email returns 98 and keeps the old value",
+      "status": "passed"
+    },
+    {
+      "id": "FT-22",
+      "area": "Motor",
+      "title": "Inquire seeded motor policy 1 of customer 2",
+      "status": "passed"
+    },
+    {
+      "id": "FT-23",
+      "area": "Motor",
+      "title": "Policy inquiry with the wrong customer returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-24",
+      "area": "Motor",
+      "title": "Policy inquiry with the wrong policy type returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-25",
+      "area": "Endowment",
+      "title": "Inquire seeded endowment policy 4 of customer 8",
+      "status": "passed"
+    },
+    {
+      "id": "FT-26",
+      "area": "House",
+      "title": "Inquire seeded house policy 6 of customer 4",
+      "status": "passed"
+    },
+    {
+      "id": "FT-27",
+      "area": "Commercial",
+      "title": "Inquire seeded commercial policy 9 of customer 5",
+      "status": "passed"
+    },
+    {
+      "id": "FT-28",
+      "area": "Policy",
+      "title": "Unknown policy type returns 99",
+      "status": "passed"
+    },
+    {
+      "id": "FT-29",
+      "area": "Motor",
+      "title": "Add motor policy issues a number at or above 1000001 with type M",
+      "status": "passed"
+    },
+    {
+      "id": "FT-30",
+      "area": "Motor",
+      "title": "Added motor policy can be inquired with the entered values",
+      "status": "passed"
+    },
+    {
+      "id": "FT-31",
+      "area": "Motor",
+      "title": "Add motor policy for an unknown customer returns 70",
+      "status": "passed"
+    },
+    {
+      "id": "FT-32",
+      "area": "Motor",
+      "title": "Add motor policy without an issue date returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-33",
+      "area": "Motor",
+      "title": "Add motor policy with a non-numeric premium returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-34",
+      "area": "Motor",
+      "title": "Add motor policy with an 8-character registration returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-35",
+      "area": "Endowment",
+      "title": "Add endowment policy stores type E and the flags",
+      "status": "passed"
+    },
+    {
+      "id": "FT-36",
+      "area": "Endowment",
+      "title": "Endowment flag other than Y or N returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-37",
+      "area": "House",
+      "title": "Add house policy stores type H and the property details",
+      "status": "passed"
+    },
+    {
+      "id": "FT-38",
+      "area": "Commercial",
+      "title": "Add commercial policy stores type C and the peril data",
+      "status": "passed"
+    },
+    {
+      "id": "FT-39",
+      "area": "Motor",
+      "title": "Update motor policy changes colour and premium and moves lastChanged",
+      "status": "passed"
+    },
+    {
+      "id": "FT-40",
+      "area": "Motor",
+      "title": "Update with a stale lastChanged returns 02 and changes nothing",
+      "status": "passed"
+    },
+    {
+      "id": "FT-41",
+      "area": "Motor",
+      "title": "Update without lastChanged returns 98",
+      "status": "passed"
+    },
+    {
+      "id": "FT-42",
+      "area": "Motor",
+      "title": "Update of an unknown policy returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-43",
+      "area": "Endowment",
+      "title": "Update endowment policy changes the sum assured",
+      "status": "passed"
+    },
+    {
+      "id": "FT-44",
+      "area": "House",
+      "title": "Update house policy changes bedrooms and value",
+      "status": "passed"
+    },
+    {
+      "id": "FT-45",
+      "area": "Commercial",
+      "title": "Commercial update is not supported (99)",
+      "status": "passed"
+    },
+    {
+      "id": "FT-46",
+      "area": "Motor",
+      "title": "Delete motor policy, then inquiry returns 01",
+      "status": "passed"
+    },
+    {
+      "id": "FT-47",
+      "area": "Motor",
+      "title": "Deleting an already deleted policy still succeeds",
+      "status": "passed"
+    },
+    {
+      "id": "FT-48",
+      "area": "House",
+      "title": "Deleting with the wrong customer leaves the policy in place",
+      "status": "passed"
+    },
+    {
+      "id": "FT-49",
+      "area": "Commercial",
+      "title": "Search by postcode SO212JN finds policy 10 of customer 1",
+      "status": "passed"
+    },
+    {
+      "id": "FT-50",
+      "area": "Commercial",
+      "title": "Search by customer and by policy number; no match returns 01",
+      "status": "passed"
+    }
+  ]
+}
